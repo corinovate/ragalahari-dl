@@ -1,0 +1,95 @@
+name: Release
+
+# Push a tag that matches setup.py, for example v2.2.0 when version is 2.2.0.
+# The tag builds ragalahari-dl.exe, publishes the GitHub Release, and uploads to PyPI.
+# Run this workflow by hand to publish the version already on main, without a new tag.
+#
+# One-time PyPI setup (trusted publishing, no token in the repo):
+#   Project ragalahari-dl → Publishing → Add a GitHub publisher
+#   Owner: corinovate
+#   Repository: ragalahari-dl
+#   Workflow: release.yml
+#   Environment: pypi
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+jobs:
+  package:
+    name: Build Python package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Check the tag matches setup.py
+        if: github.event_name == 'push'
+        run: python .github/check_version.py
+
+      - name: Build sdist and wheel
+        run: |
+          python -m pip install build
+          # The repo has build.py, so "python -m build" would run that script.
+          pyproject-build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-dist
+          path: dist/
+
+  pypi:
+    name: Publish to PyPI
+    needs: package
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/ragalahari-dl/
+    permissions:
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-dist
+          path: dist/
+
+      - name: Publish package distributions to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
+
+  exe:
+    name: Build Windows exe and GitHub Release
+    if: github.event_name == 'push'
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Check the tag matches setup.py
+        run: python .github/check_version.py
+
+      - name: Build ragalahari-dl.exe
+        run: |
+          python -m pip install pyinstaller
+          python build.py
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/ragalahari-dl.exe
+          generate_release_notes: true
+          name: ${{ github.ref_name }}
