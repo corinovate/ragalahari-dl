@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Ragalahari Gallery Downloader v2.1
+Ragalahari Gallery Downloader v2.1.1
 ===================================
 Search actors, browse galleries, batch download HD images.
 
@@ -31,7 +31,7 @@ DOWNLOAD_DIR = "downloads"
 MAX_WORKERS = 5
 RETRY_COUNT = 3
 DELAY_BETWEEN_PAGES = 0.5
-VERSION = "2.1"
+VERSION = "2.1.1"
 CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json")
 
 HEADERS = {
@@ -307,7 +307,7 @@ def clear_screen():
     os.system('cls' if os.name == 'nt' else 'clear')
 
 
-def fetch(url, retries=RETRY_COUNT):
+def fetch(url, retries=RETRY_COUNT, quiet=False):
     for attempt in range(retries):
         try:
             resp = session.get(url, timeout=20)
@@ -317,15 +317,26 @@ def fetch(url, retries=RETRY_COUNT):
             if attempt < retries - 1:
                 time.sleep(2)
             else:
-                print(f"  {C.RED}[ERROR]{C.RESET} Failed to fetch: {e}")
+                if not quiet:
+                    print(f"  {C.RED}[ERROR]{C.RESET} Failed to fetch: {e}")
                 return None
 
 
-def get_soup(url):
-    resp = fetch(url)
+def get_soup(url, quiet=False):
+    resp = fetch(url, quiet=quiet)
     if resp:
         return BeautifulSoup(resp.text, 'html.parser')
     return None
+
+
+def letter_index_urls(letter):
+    """Real star-index pages for one letter. starzonea.aspx is not a page."""
+    letter = letter.lower()
+    return [
+        f"{BASE_URL}/{letter}/starzonesearch.aspx",
+        f"{BASE_URL}/actress/{letter}/starzonesearch.aspx",
+        f"{BASE_URL}/actor/{letter}/starzonesearch.aspx",
+    ]
 
 
 def sanitize_filename(name):
@@ -504,28 +515,25 @@ def search_actors(query):
         letter_links = discover_letter_urls(soup, search_url)
 
     letter_soup = None
+    print(f"  {C.DIM}Browsing letter '{first_letter}'...{C.RESET}")
     if first_letter in letter_links:
-        letter_url = letter_links[first_letter]
-        print(f"  {C.DIM}Browsing letter '{first_letter}'...{C.RESET}")
-        letter_soup = get_soup(letter_url)
+        letter_soup = get_soup(letter_links[first_letter])
     else:
-        letter_url_patterns = [
-            f"{BASE_URL}/starzonesearch.aspx?letter={first_letter}",
-            f"{BASE_URL}/starzonesearch.aspx?l={first_letter}",
-            f"{BASE_URL}/starzonesearch.aspx?alpha={first_letter}",
-            f"{BASE_URL}/starzone{first_letter.lower()}.aspx",
-        ]
-        for pattern_url in letter_url_patterns:
-            letter_soup = get_soup(pattern_url)
-            if letter_soup:
-                test_results = find_profile_links(letter_soup, query_lower)
-                if test_results:
-                    results.extend(test_results)
-                    break
-                all_profiles = find_profile_links(letter_soup)
-                if all_profiles:
-                    break
-            letter_soup = None
+        # The index has no link for this letter. A is the index page itself.
+        # Q and X have no link. The old guess starzonea.aspx is not a real page.
+        found_page = False
+        for pattern_url in letter_index_urls(first_letter):
+            page = get_soup(pattern_url, quiet=True)
+            if not page:
+                continue
+            found_page = True
+            letter_soup = page
+            test_results = find_profile_links(page, query_lower)
+            if test_results:
+                results.extend(test_results)
+                break
+        if not found_page:
+            print(f"  {C.YELLOW}No search page for letter '{first_letter}'.{C.RESET}")
 
     if letter_soup and not results:
         results = find_profile_links(letter_soup, query_lower)
@@ -1139,7 +1147,7 @@ ASCII_ART = f"""{C.MAGENTA}
 BANNER = f"""
 {C.CYAN}╔══════════════════════════════════════════════════════════╗
 ║                                                          ║
-║   {C.BOLD}{C.WHITE}RAGALAHARI  GALLERY  DOWNLOADER{C.RESET}{C.CYAN}                v{VERSION}   ║
+║   {C.BOLD}{C.WHITE}RAGALAHARI  GALLERY  DOWNLOADER{C.RESET}{C.CYAN}              v{VERSION}   ║
 ║                                                          ║
 ║   {C.DIM}Bulk HD Photo Downloader  •  ragalahari.com{C.RESET}{C.CYAN}            ║
 ║                                                          ║

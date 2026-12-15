@@ -55,7 +55,7 @@ A powerful, feature-rich command-line tool to browse and bulk download HD photo 
 
 ╔══════════════════════════════════════════════════════════╗
 ║                                                          ║
-║   RAGALAHARI  GALLERY  DOWNLOADER                v2.1   ║
+║   RAGALAHARI  GALLERY  DOWNLOADER              v2.1.1   ║
 ║                                                          ║
 ║   Bulk HD Photo Downloader  •  ragalahari.com            ║
 ║                                                          ║

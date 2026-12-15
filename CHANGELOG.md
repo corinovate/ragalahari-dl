@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.1.1] - 2026-12-16
+
+### Fixed
+- Search no longer calls `starzonea.aspx` and the other guessed letter pages. Those addresses are 404. Names with no letter link, including A, Q, and X, use `/a/starzonesearch.aspx` and the actress and actor indexes.
+
 ## [2.1.0] - 2026-12-15
 
 ### Added
