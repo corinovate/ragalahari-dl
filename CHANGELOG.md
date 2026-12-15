@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.2.0] - 2026-12-16
+
+### Removed
+- **Download preview.** A batch no longer counts every page and image before it starts. It asks `Download N galleries? (y/n)` and begins on `y`. Pressing Enter does not start the download.
+
+### Fixed
+- Browse by Category no longer calls `actresslist.aspx`, `exclusives.aspx`, `moviestills.aspx`, or `posters.aspx`. Those addresses are 404. Actress, exclusive shoots, working stills, and posters now use the live pages. Events lists the function galleries, including relative links such as `functions/123/name.aspx`.
+
 ## [2.1.1] - 2026-12-16
 
 ### Fixed
@@ -11,7 +19,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 - **Download preview** — before a batch, the tool counts pages and images and shows a rough size. Nothing is saved until you confirm.
-- **Download new only** — after you pick a person, skip galleries whose folders already contain images, and send only the new ones to the preview.
+- **Download new only** — after you pick a person, skip galleries whose folders already contain images, and download only the new ones.
 
 ### Fixed
 - Actor profiles list only that person's galleries. The Actor and Actress menu links, and other people's latest events, are no longer saved under their folder.

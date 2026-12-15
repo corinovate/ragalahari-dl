@@ -25,7 +25,6 @@ A powerful, feature-rich command-line tool to browse and bulk download HD photo 
 - **Parallel Downloads** — Configurable multi-threaded downloads (default: 5 threads)
 - **Progress Tracking** — Real-time progress bars, download stats, file sizes
 - **Resume Support** — Skips already-downloaded images
-- **Download Preview** — Counts pages and images, and shows a rough size, before a batch is saved
 - **Download New Only** — Skips galleries already saved for that person and downloads the rest
 - **Cleaner Profiles** — An actor page lists only that person's galleries
 - **Professional CLI** — Color-coded output, paginated lists, clean menus
@@ -55,7 +54,7 @@ A powerful, feature-rich command-line tool to browse and bulk download HD photo 
 
 ╔══════════════════════════════════════════════════════════╗
 ║                                                          ║
-║   RAGALAHARI  GALLERY  DOWNLOADER              v2.1.1   ║
+║   RAGALAHARI  GALLERY  DOWNLOADER              v2.2.0   ║
 ║                                                          ║
 ║   Bulk HD Photo Downloader  •  ragalahari.com            ║
 ║                                                          ║

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Ragalahari Gallery Downloader v2.1.1
+Ragalahari Gallery Downloader v2.2.0
 ===================================
 Search actors, browse galleries, batch download HD images.
 
@@ -31,7 +31,7 @@ DOWNLOAD_DIR = "downloads"
 MAX_WORKERS = 5
 RETRY_COUNT = 3
 DELAY_BETWEEN_PAGES = 0.5
-VERSION = "2.1.1"
+VERSION = "2.2.0"
 CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json")
 
 HEADERS = {
@@ -563,7 +563,10 @@ def search_actors(query):
 # ─── Get galleries ───────────────────────────────────────────────────────────
 
 def extract_gallery_id(url):
-    match = re.search(r'/(?:actress|actor|gallery|photos|starzone)/(\d+)/', url)
+    match = re.search(
+        r'/(?:actress|actor|gallery|photos|photosession|starzone|functions|movies)/(\d+)/',
+        url,
+    )
     return match.group(1) if match else ''
 
 
@@ -571,6 +574,16 @@ def extract_gallery_id(url):
 # /actor/starzone.aspx and /actress/starzone.aspx do not.
 _GALLERY_PATH = re.compile(
     r'/(?:actress|actor|gallery|photos)/\d+/[^/?#]+\.aspx$',
+    re.I,
+)
+
+# Category grids use the same shape, plus /movies/<id>/ stills and
+# /posters/<name>.aspx. The href may be relative (functions/123/name.aspx).
+_LISTING_GALLERY = re.compile(
+    r'(?:^|/)(?:'
+    r'(?:actress|actor|gallery|photos|photosession|functions|movies)/\d+/[^/?#]+\.aspx'
+    r'|posters/(?!index\.aspx$)[^/?#]+\.aspx'
+    r')$',
     re.I,
 )
 
@@ -786,97 +799,17 @@ def get_all_gallery_images(gallery_url, quiet=False):
     return scan_gallery(gallery_url, quiet=quiet)["images"]
 
 
-def estimate_bytes(image_urls, sample=1):
-    """Rough total size from the Content-Length of the first image."""
-    sizes = []
-    for url in image_urls[:sample]:
-        resp = None
-        try:
-            resp = session.get(url, timeout=20, stream=True)
-            length = resp.headers.get("content-length")
-            if length and int(length) >= 5000:
-                sizes.append(int(length))
-        except (requests.RequestException, ValueError):
-            continue
-        finally:
-            if resp is not None:
-                resp.close()
-    if not sizes:
+def confirm_batch(galleries):
+    """Ask before a batch. Does not count pages. Empty input is not yes."""
+    if not galleries:
         return None
-    return int((sum(sizes) / len(sizes)) * len(image_urls))
-
-
-def preview_download(galleries):
-    """Print page and image counts. Return galleries with images attached.
-
-    Returns None if the scan is cancelled. Nothing is written to disk.
-    """
-    print(f"\n  {C.BOLD}Preview{C.RESET}")
-    print(f"  {C.DIM}{'─' * 60}{C.RESET}")
-    print(f"  {C.DIM}Counting images. Nothing is saved yet. Ctrl+C cancels.{C.RESET}")
-
-    ready = []
-    total_pages = 0
-    total_images = 0
-
-    try:
-        for i, gal in enumerate(galleries, 1):
-            name = gal.get("name", "Unknown")
-            short = name if len(name) <= 42 else name[:39] + "..."
-            print(
-                f"  {C.DIM}Scanning {i}/{len(galleries)}: {short}{C.RESET}",
-                end="\r",
-                flush=True,
-            )
-            info = scan_gallery(gal["url"], quiet=True)
-            n_pages = info["pages"]
-            n_images = len(info["images"])
-            total_pages += n_pages
-            total_images += n_images
-
-            item = dict(gal)
-            item["images"] = info["images"]
-            ready.append(item)
-
-            count_txt = (
-                f"{C.YELLOW}empty{C.RESET}"
-                if n_images == 0
-                else f"{n_images:4d} images"
-            )
-            print(
-                f"\r  {C.CYAN}{i:3d}.{C.RESET} {short:42s}  "
-                f"{n_pages:2d} pg   {count_txt}{' ' * 24}"
-            )
-    except KeyboardInterrupt:
-        print(f"\n\n  {C.YELLOW}Preview cancelled.{C.RESET}")
-        return None
-
-    print(f"  {C.DIM}{'─' * 60}{C.RESET}")
-    print(
-        f"  {C.BOLD}{len(ready)} galleries · {total_pages} pages · "
-        f"{total_images} images{C.RESET}"
-    )
-
-    sample_urls = next((g["images"] for g in ready if g["images"]), [])
-    est = estimate_bytes(sample_urls) if sample_urls else None
-    if est:
-        print(
-            f"  {C.DIM}Rough size: {format_size(est)} "
-            f"(one image sampled, then multiplied){C.RESET}"
-        )
-    return ready
-
-
-def confirm_preview(galleries):
-    """Show the preview, then ask before downloading. Returns the ready list or None."""
-    ready = preview_download(galleries)
-    if not ready:
-        return None
-    confirm = get_input(f"\n  {C.WHITE}Start batch download? (y/n) >{C.RESET} ", "n")
+    n = len(galleries)
+    label = "gallery" if n == 1 else "galleries"
+    confirm = get_input(f"\n  {C.WHITE}Download {n} {label}? (y/n) >{C.RESET} ")
     if not confirm or confirm.lower() not in ("y", "yes"):
         print(f"  {C.DIM}Cancelled.{C.RESET}")
         return None
-    return ready
+    return galleries
 
 
 # ─── Download ────────────────────────────────────────────────────────────────
@@ -1026,8 +959,8 @@ def download_batch_with_session(galleries, actor_name, fetch_images=True):
 
         print(f"\n  {C.BOLD}{C.CYAN}[{i + 1}/{total_galleries}]{C.RESET} {gal_name}")
 
-        # Reuse URLs from the preview when present. An empty list means
-        # the preview already found nothing, so do not scan the gallery again.
+        # Reuse URLs already attached, such as a resumed gallery. An empty
+        # list means this gallery was already scanned and had nothing.
         images = gal.get('images')
         if images is None and fetch_images:
             images = get_all_gallery_images(gal_url, quiet=True)
@@ -1359,7 +1292,7 @@ def simple_mode():
             if picked is None:
                 continue
             if len(picked) != len(galleries):
-                ready = confirm_preview(picked)
+                ready = confirm_batch(picked)
                 if ready:
                     download_batch_with_session(ready, actor['name'])
                 continue
@@ -1414,7 +1347,7 @@ def simple_mode():
             if picked is None:
                 continue
             if len(picked) != len(galleries):
-                ready = confirm_preview(picked)
+                ready = confirm_batch(picked)
                 if ready:
                     download_batch_with_session(ready, actor_name)
                 continue
@@ -1476,7 +1409,7 @@ def advanced_mode():
             if picked is None:
                 continue
             if len(picked) != len(galleries):
-                ready = confirm_preview(picked)
+                ready = confirm_batch(picked)
                 if ready:
                     download_batch_with_session(ready, actor['name'])
                 continue
@@ -1485,7 +1418,7 @@ def advanced_mode():
             if not selected:
                 continue
 
-            ready = confirm_preview(selected)
+            ready = confirm_batch(selected)
             if not ready:
                 continue
 
@@ -1514,20 +1447,8 @@ def advanced_mode():
             )
             if picked is None:
                 continue
-            if len(picked) != len(galleries):
-                ready = confirm_preview(picked)
-                if ready:
-                    download_batch_with_session(ready, actor['name'])
-                continue
 
-            print(f"\n  {C.BOLD}{C.YELLOW}WARNING:{C.RESET} This scans all "
-                  f"{C.BOLD}{len(galleries)}{C.RESET} galleries before anything is saved.")
-            go = get_input(f"  {C.WHITE}Show preview? (y/n) >{C.RESET} ", 'n')
-            if not go or go.lower() not in ('y', 'yes'):
-                print(f"  {C.DIM}Cancelled.{C.RESET}")
-                continue
-
-            ready = confirm_preview(galleries)
+            ready = confirm_batch(picked)
             if not ready:
                 continue
 
@@ -1552,7 +1473,7 @@ def advanced_mode():
                 gallery_name = url.split('/')[-1].replace('.aspx', '').replace('-', ' ').title()
                 url_galleries.append({'name': gallery_name, 'url': url})
 
-            ready = confirm_preview(url_galleries)
+            ready = confirm_batch(url_galleries)
             if not ready:
                 continue
 
@@ -1563,11 +1484,11 @@ def advanced_mode():
             print(f"\n  {C.BOLD}Browse Categories:{C.RESET}")
             categories = [
                 {'name': 'Latest Galleries',   'url': f'{BASE_URL}/starzone.aspx'},
-                {'name': 'Actress Galleries',   'url': f'{BASE_URL}/actresslist.aspx'},
+                {'name': 'Actress Galleries',   'url': f'{BASE_URL}/actress/starzone.aspx'},
                 {'name': 'Events & Functions',  'url': f'{BASE_URL}/functions.aspx'},
-                {'name': 'Exclusive Shoots',    'url': f'{BASE_URL}/exclusives.aspx'},
-                {'name': 'Movie Stills',        'url': f'{BASE_URL}/moviestills.aspx'},
-                {'name': 'Movie Posters',       'url': f'{BASE_URL}/posters.aspx'},
+                {'name': 'Exclusive Shoots',    'url': f'{BASE_URL}/photosession/starzone.aspx'},
+                {'name': 'Movie Stills',        'url': f'{BASE_URL}/onthesets.aspx'},
+                {'name': 'Movie Posters',       'url': f'{BASE_URL}/posters/index.aspx'},
             ]
             cat = select_single(categories, "category")
             if not cat:
@@ -1578,33 +1499,7 @@ def advanced_mode():
             if not soup:
                 continue
 
-            # Extract galleries from category page
-            galleries = []
-            gallery_patterns = ['/actress/', '/actor/', '/gallery/', '/photos/',
-                               '/functions/', '/exclusives/', '/moviestills/', '/posters/']
-            for link in soup.find_all('a', href=True):
-                href = link.get('href', '')
-                if any(p in href for p in gallery_patterns) and href.endswith('.aspx'):
-                    name = link.get_text(strip=True)
-                    if not name:
-                        img = link.find('img')
-                        if img:
-                            name = img.get('alt', '') or img.get('title', '')
-                    if not name:
-                        name = href.split('/')[-1].replace('.aspx', '').replace('-', ' ').title()
-                    if name and len(name) > 3:
-                        full_url = urljoin(BASE_URL, href)
-                        gal_id = extract_gallery_id(full_url)
-                        galleries.append({'name': name, 'url': full_url, 'id': gal_id})
-
-            # Deduplicate
-            seen = set()
-            unique_gals = []
-            for g in galleries:
-                if g['url'] not in seen:
-                    seen.add(g['url'])
-                    unique_gals.append(g)
-
+            unique_gals = extract_galleries_from_page(soup)
             if not unique_gals:
                 print(f"  {C.YELLOW}No galleries found on this page.{C.RESET}")
                 continue
@@ -1613,7 +1508,7 @@ def advanced_mode():
             if not selected:
                 continue
 
-            ready = confirm_preview(selected)
+            ready = confirm_batch(selected)
             if not ready:
                 continue
 
@@ -1705,42 +1600,38 @@ def advanced_mode():
 # ─── Latest Galleries ────────────────────────────────────────────────────────
 
 def extract_galleries_from_page(soup):
-    """Extract gallery items from a starzone/category page."""
+    """Gallery thumbnails from a starzone or category page.
+
+    Only a.galimg links in the main grid count. The header, footer, and
+    the shared latest column are ignored. Href may be relative.
+    """
     galleries = []
     if not soup:
         return galleries
 
-    # Look for gallery links — these are <a> tags containing thumbnail <img> tags
-    # that link to /actress/, /actor/, /functions/ etc.
-    gallery_patterns = ['/actress/', '/actor/', '/gallery/', '/photos/',
-                       '/functions/', '/exclusives/', '/moviestills/', '/posters/']
-
     seen = set()
-    for link in soup.find_all('a', href=True):
-        href = link.get('href', '')
-        if not any(p in href for p in gallery_patterns):
+    for link in soup.select('a.galimg[href]'):
+        if link.find_parent(id=re.compile(
+            r'btmlatest|rtlatest|offCanvas|raga-header|raga-footer', re.I
+        )):
             continue
-        if not href.endswith('.aspx'):
+        full_url = urljoin(BASE_URL, link.get('href', ''))
+        path = urlparse(full_url).path
+        if not _LISTING_GALLERY.search(path):
             continue
-
-        full_url = urljoin(BASE_URL, href)
         if full_url in seen:
             continue
-
-        # Get name from text, img alt, or URL
-        name = link.get_text(strip=True)
-        if not name:
-            img = link.find('img')
-            if img:
-                name = img.get('alt', '') or img.get('title', '')
-        if not name:
-            name = href.split('/')[-1].replace('.aspx', '').replace('-', ' ').title()
-
-        if name and len(name) > 3:
-            seen.add(full_url)
-            gal_id = extract_gallery_id(full_url)
-            galleries.append({'name': name, 'url': full_url, 'id': gal_id})
-
+        name = _gallery_name(link)
+        if not name or len(name) <= 3:
+            continue
+        if name.lower() in ('actor', 'actress', 'gallery', 'photos', 'poster designs'):
+            continue
+        seen.add(full_url)
+        galleries.append({
+            'name': name,
+            'url': full_url,
+            'id': extract_gallery_id(full_url),
+        })
     return galleries
 
 
@@ -1791,7 +1682,7 @@ def latest_galleries():
             if not selected:
                 continue
 
-            ready = confirm_preview(selected)
+            ready = confirm_batch(selected)
             if not ready:
                 continue
 

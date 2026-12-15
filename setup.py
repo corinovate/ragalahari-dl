@@ -5,7 +5,7 @@ with open("README.md", "r", encoding="utf-8") as f:
 
 setup(
     name="ragalahari-dl",
-    version="2.1.1",
+    version="2.2.0",
     author="corinovate",
     author_email="corinovate@gmail.com",
     description="A powerful CLI tool to browse and bulk download HD photo galleries from Ragalahari.com",
