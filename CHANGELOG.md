@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.1.0] - 2026-12-15
+
+### Added
+- **Download preview** — before a batch, the tool counts pages and images and shows a rough size. Nothing is saved until you confirm.
+- **Download new only** — after you pick a person, skip galleries whose folders already contain images, and send only the new ones to the preview.
+
+### Fixed
+- Actor profiles list only that person's galleries. The Actor and Actress menu links, and other people's latest events, are no longer saved under their folder.
+
 ## [2.0.0] - 2026-02-27
 
 ### Added

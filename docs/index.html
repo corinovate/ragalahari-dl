@@ -41,7 +41,7 @@
         "description": "A powerful CLI tool to browse and bulk download HD photo galleries from Ragalahari.com with batch selection, parallel downloads, and resume support.",
         "url": "https://ragadl.com/",
         "downloadUrl": "https://github.com/corinovate/ragalahari-dl",
-        "softwareVersion": "2.0",
+        "softwareVersion": "2.1",
         "author": {
             "@type": "Person",
             "name": "corinovate"
@@ -414,9 +414,9 @@
 
         <!-- HERO -->
         <section class="hero">
-            <div class="badge">v2.0 — Open Source</div>
+            <div class="badge">v2.1 — Open Source</div>
             <h1>Bulk download <span class="highlight">HD galleries</span> from Ragalahari</h1>
-            <p>A fast, feature-rich command-line tool to search actors, browse galleries, and batch download full-resolution images with parallel threads.</p>
+            <p>A fast command-line tool to search actors, preview a batch before anything is saved, skip galleries you already have, and download full-resolution images with parallel threads.</p>
             <div class="btn-group">
                 <a href="https://github.com/corinovate/ragalahari-dl" class="btn btn-primary">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -469,6 +469,21 @@
                     <h3>Pause &amp; Resume</h3>
                     <p>Press <strong>P</strong> anytime to pause downloads, press again to resume. Skips already-downloaded files on restart.</p>
                 </div>
+                <div class="feature-card">
+                    <div class="feature-icon fi-green">&#x1F441;</div>
+                    <h3>Download Preview</h3>
+                    <p>See page counts, image counts, and a rough size before a batch starts. Nothing is saved until you type <code>y</code>.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon fi-yellow">&#x2728;</div>
+                    <h3>Download New Only</h3>
+                    <p>Come back to the same person later. Galleries already in their folder are skipped, and only the new ones are offered.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon fi-purple">&#x1F464;</div>
+                    <h3>Their Galleries Only</h3>
+                    <p>An actor profile lists that person's galleries. Menu pages and other people's latest events stay out of the folder.</p>
+                </div>
             </div>
         </section>
 
@@ -500,13 +515,14 @@
                         <li>Search & download by name</li>
                         <li>Paste a gallery URL</li>
                         <li>Paste an actor profile URL</li>
-                        <li>Quick & guided workflow</li>
+                        <li>Download new galleries only</li>
                     </ul>
                 </div>
                 <div class="mode-card">
                     <h3>Advanced Mode</h3>
                     <ul>
                         <li>Batch download with ranges</li>
+                        <li>Preview counts before saving</li>
                         <li>Download ALL actor galleries</li>
                         <li>Bulk from multiple URLs</li>
                         <li>Browse by category</li>
@@ -540,6 +556,13 @@
                         <span class="faq-arrow">▼</span>
                     </div>
                     <div class="faq-a">Yes! Use Advanced Mode with range syntax like <code>1-50</code>, <code>3,5,7</code>, <code>1-10,15-20</code>, or just type <code>all</code> to download every gallery. You can also download all galleries for a specific actor in one go.</div>
+                </div>
+                <div class="faq-item">
+                    <div class="faq-q" onclick="this.parentElement.classList.toggle('open')">
+                        Can it skip galleries I already downloaded?
+                        <span class="faq-arrow">▼</span>
+                    </div>
+                    <div class="faq-a">Yes. After you pick a person, choose <strong>Download new only</strong>. A gallery counts as saved when its folder already has images. The rest go to a preview that shows page and image counts before anything is written.</div>
                 </div>
                 <div class="faq-item">
                     <div class="faq-q" onclick="this.parentElement.classList.toggle('open')">
@@ -586,6 +609,14 @@
                     "acceptedAnswer": {
                         "@type": "Answer",
                         "text": "Yes! Use Advanced Mode with range syntax like 1-50, 3,5,7, 1-10,15-20, or just type all to download every gallery."
+                    }
+                },
+                {
+                    "@type": "Question",
+                    "name": "Can it skip galleries I already downloaded?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "Yes. After you pick a person, choose Download new only. A gallery counts as saved when its folder already has images. The rest go to a preview that shows page and image counts before anything is written."
                     }
                 },
                 {
